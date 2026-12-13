@@ -127,7 +127,9 @@ def _async_update_device(
     if not (snapshot.device_model or snapshot.koreader_version):
         return
     registry = dr.async_get(hass)
-    device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = registry.async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     if device is None:
         return
     kwargs: dict[str, str] = {}
@@ -177,8 +179,8 @@ def _fire_transition_events(
     if not fired:
         return
 
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, entry.entry_id)}
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
     )
     device_id = device.id if device else None
     for event_type in fired:

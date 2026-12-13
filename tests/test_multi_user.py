@@ -47,7 +47,9 @@ async def test_two_readers_get_separate_devices_and_entities(
 
     registry = dr.async_get(hass)
     names = {
-        entry.title: registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)}).name
+        entry.title: registry.async_get_device_by_identifier(
+            (DOMAIN, entry.entry_id), entry.entry_id
+        ).name
         for entry in (alex, sam)
     }
     assert names == {"Kindle Alex": "Kindle Alex", "Kindle Sam": "Kindle Sam"}
@@ -73,6 +75,8 @@ async def test_upstream_entry_title_keeps_koreader_name(hass: HomeAssistant) -> 
     assert await async_setup_component(hass, "webhook", {})
     entry = await _add(hass, "KOReader Webhook", "hook_legacy")
 
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, entry.entry_id), entry.entry_id
+    )
     assert device.name == "KOReader"
     assert hass.states.get("sensor.koreader_book_title") is not None

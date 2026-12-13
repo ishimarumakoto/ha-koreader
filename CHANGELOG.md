@@ -7,6 +7,7 @@ Versions are the upstream version plus a `-mu.N` suffix.
 
 - Reconfigure step: shows the reader's webhook URL again; the id and the name stay the same.
 - Translations for the reconfigure step in all languages.
+- Device lookups use `async_get_device_by_identifier` (the old call is deprecated).
 - Tests: several readers with separate devices and entities, an unused reader stays
   unavailable, upstream entries keep `sensor.koreader_*`, name trimming, duplicate
   names, reconfigure.
