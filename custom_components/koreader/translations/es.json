@@ -3,15 +3,20 @@
     "step": {
       "user": {
         "title": "Configurar KOReader",
-        "description": "Nombre del lector (será el nombre del dispositivo), por ejemplo Kindle Makoto.",
+        "description": "Nombre del lector (será el nombre del dispositivo), por ejemplo Kindle Alex.",
         "data": {
           "name": "Nombre"
         }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar KOReader",
+        "description": "Muestra de nuevo la URL de webhook de este lector. El id y el nombre no cambian."
       }
     },
     "abort": {
       "single_instance_allowed": "Ya está configurado.",
-      "webhook_not_internet_accessible": "Tu instancia de Home Assistant debe ser accesible desde el dispositivo para recibir mensajes de webhook."
+      "webhook_not_internet_accessible": "Tu instancia de Home Assistant debe ser accesible desde el dispositivo para recibir mensajes de webhook.",
+      "reconfigure_successful": "Hecho. La URL de webhook de este lector es:\n\n`{webhook_url}`"
     },
     "create_entry": {
       "default": "Para enviar la telemetría de KOReader a Home Assistant, configura el complemento con la URL de webhook:\n\n`{webhook_url}`"

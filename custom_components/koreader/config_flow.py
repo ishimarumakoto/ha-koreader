@@ -1,7 +1,7 @@
 """KOReader config flow (webhook).
 
 Fork change: one entry per reader. The user step asks for a name (for
-example "Kindle Makoto"); it becomes the entry title and the device name,
+example "Kindle Alex"); it becomes the entry title and the device name,
 so each KOReader profile or device gets its own webhook and its own device.
 """
 
