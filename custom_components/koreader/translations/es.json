@@ -3,7 +3,10 @@
     "step": {
       "user": {
         "title": "Configurar KOReader",
-        "description": "¿Quieres iniciar la configuración de KOReader?"
+        "description": "Nombre del lector (será el nombre del dispositivo), por ejemplo Kindle Makoto.",
+        "data": {
+          "name": "Nombre"
+        }
       }
     },
     "abort": {
@@ -12,6 +15,9 @@
     },
     "create_entry": {
       "default": "Para enviar la telemetría de KOReader a Home Assistant, configura el complemento con la URL de webhook:\n\n`{webhook_url}`"
+    },
+    "error": {
+      "name_exists": "Ya existe un lector con ese nombre."
     }
   },
   "device_automation": {

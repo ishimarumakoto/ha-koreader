@@ -46,3 +46,60 @@ async def test_create_entry_generates_webhook_id(
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert CONF_WEBHOOK_ID in result["result"].data
     assert result["result"].data[CONF_WEBHOOK_ID]
+
+
+def _prepare_flow(hass: HomeAssistant, monkeypatch) -> None:
+    """Same URL and cloud stub setup as the test above."""
+    if "homeassistant.components.cloud" not in sys.modules:
+        cloud_stub = types.ModuleType("homeassistant.components.cloud")
+        cloud_stub.async_active_subscription = lambda hass: False  # noqa: ARG005
+        cloud_stub.async_create_cloudhook = None
+        cloud_stub.async_get_or_create_cloudhook = None
+        cloud_stub.async_is_connected = lambda hass: False  # noqa: ARG005
+        monkeypatch.setitem(
+            sys.modules, "homeassistant.components.cloud", cloud_stub
+        )
+
+
+async def _create(hass: HomeAssistant, name: str):
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    assert result["type"] == FlowResultType.FORM
+    return await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"name": name}
+    )
+
+
+async def test_multiple_named_entries(hass: HomeAssistant, monkeypatch) -> None:
+    """Fork: two readers get two entries, each with its own title and webhook."""
+    await hass.config.async_update(
+        external_url="https://example.com", internal_url="https://example.com"
+    )
+    _prepare_flow(hass, monkeypatch)
+
+    first = await _create(hass, "Kindle Makoto")
+    second = await _create(hass, "Kindle Huntie")
+
+    assert first["type"] == FlowResultType.CREATE_ENTRY
+    assert second["type"] == FlowResultType.CREATE_ENTRY
+    assert first["title"] == "Kindle Makoto"
+    assert second["title"] == "Kindle Huntie"
+    assert (
+        first["result"].data[CONF_WEBHOOK_ID]
+        != second["result"].data[CONF_WEBHOOK_ID]
+    )
+
+
+async def test_duplicate_name_is_rejected(hass: HomeAssistant, monkeypatch) -> None:
+    """Fork: a second reader with the same name shows an error."""
+    await hass.config.async_update(
+        external_url="https://example.com", internal_url="https://example.com"
+    )
+    _prepare_flow(hass, monkeypatch)
+
+    await _create(hass, "Kindle Makoto")
+    again = await _create(hass, "Kindle Makoto")
+
+    assert again["type"] == FlowResultType.FORM
+    assert again["errors"] == {"name": "name_exists"}

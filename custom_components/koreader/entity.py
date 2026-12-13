@@ -8,7 +8,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import Entity
 from pykoreader import Snapshot
 
-from .const import DOMAIN, signal_update
+from .const import DEFAULT_NAME, DOMAIN, signal_update
 
 
 class KOReaderEntity(Entity):
@@ -28,7 +28,11 @@ class KOReaderEntity(Entity):
             sw_version = snapshot.koreader_version
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
-            name="KOReader",
+            # Fork: device name comes from the entry title (one entry per reader).
+            # Entries made by the upstream flow are titled "KOReader Webhook".
+            name=DEFAULT_NAME
+            if entry.title in ("", "KOReader Webhook")
+            else entry.title,
             manufacturer="KOReader",
             model=model,
             sw_version=sw_version,
