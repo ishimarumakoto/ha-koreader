@@ -8,6 +8,8 @@ Versions are the upstream version plus a `-mu.N` suffix.
 - Last check-in is saved to `.storage/koreader.<entry_id>` and restored at startup:
   sensors show the last known values after a Home Assistant restart instead of
   `unavailable`. Restoring fires no events. The file is deleted with the entry.
+  It is also written when the entry is unloaded, so reloading or updating the
+  integration does not lose a check-in that arrived seconds before.
 - **Reading** turns off when the reader has been offline for the connectivity timeout
   (15 min), so a restored value or a profile switch does not leave it on.
 - Every sensor and binary sensor carries a `last_check_in` attribute, so each value shows

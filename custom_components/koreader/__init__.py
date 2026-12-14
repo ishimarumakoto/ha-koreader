@@ -264,6 +264,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> 
 async def async_unload_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> bool:
     """Descarrega uma entry."""
     webhook.async_unregister(hass, entry.data[CONF_WEBHOOK_ID])
+    # Fork: write the last check-in now. A delayed save still pending would be
+    # lost on a reload (integration update, reconfigure); a full Home Assistant
+    # stop already flushes it at its final write.
+    runtime = entry.runtime_data
+    if runtime.store is not None and runtime.last_update is not None:
+        await runtime.store.async_save(
+            {
+                "payload": runtime.last_payload,
+                "last_update": runtime.last_update.isoformat(),
+            }
+        )
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
