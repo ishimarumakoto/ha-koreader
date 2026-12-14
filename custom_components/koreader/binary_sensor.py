@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 from pykoreader import Snapshot
 
 from .const import CONNECTIVITY_TIMEOUT
-from .entity import KOReaderEntity
+from .entity import KOReaderDataEntity, KOReaderEntity
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -56,7 +56,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class KOReaderBinarySensor(KOReaderEntity, BinarySensorEntity):
+class KOReaderBinarySensor(KOReaderDataEntity, BinarySensorEntity):
     entity_description: KOReaderBinarySensorEntityDescription
 
     def __init__(self, entry, description: KOReaderBinarySensorEntityDescription) -> None:

@@ -19,7 +19,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.util import dt as dt_util
 from pykoreader import Snapshot
 
-from .entity import KOReaderEntity
+from .entity import KOReaderDataEntity, KOReaderEntity
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -117,7 +117,7 @@ async def async_setup_entry(
     async_add_entities(entities)
 
 
-class KOReaderSensor(KOReaderEntity, SensorEntity):
+class KOReaderSensor(KOReaderDataEntity, SensorEntity):
     """Um sensor read-only do KOReader."""
 
     entity_description: KOReaderSensorEntityDescription

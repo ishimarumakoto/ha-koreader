@@ -173,6 +173,10 @@ restarts: the last check-in is saved in `.storage/koreader.<entry_id>` and loade
 startup. A reader that has never checked in shows `unavailable`. Deleting the
 integration entry deletes the saved check-in.
 
+To see how old the data is, use `sensor.koreader_last_check_in`, or the
+`last_check_in` attribute that every sensor and binary sensor carries (both use the
+Home Assistant clock).
+
 ## Binary sensors
 
 | Entity | Description |

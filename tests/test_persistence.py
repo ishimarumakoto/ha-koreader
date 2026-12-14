@@ -160,3 +160,25 @@ async def test_removing_entry_deletes_saved_checkin(
     await hass.async_block_till_done()
 
     assert storage_key(entry.entry_id) not in hass_storage
+
+
+async def test_values_carry_last_check_in_attribute(
+    hass: HomeAssistant, hass_client_no_auth
+):
+    entry = _entry(hass)
+    await _setup(hass, entry)
+    assert "last_check_in" not in hass.states.get("sensor.koreader_battery").attributes
+
+    client = await hass_client_no_auth()
+    start = dt_util.utcnow()
+    with freeze_time(start):
+        await client.post(f"/api/webhook/{WEBHOOK_ID}", json=PAYLOAD)
+        await hass.async_block_till_done()
+
+    for entity_id in ("sensor.koreader_battery", "binary_sensor.koreader_reading"):
+        attr = hass.states.get(entity_id).attributes["last_check_in"]
+        assert dt_util.parse_datetime(attr) == start
+
+    await _reload(hass, entry)
+    attr = hass.states.get("sensor.koreader_battery").attributes["last_check_in"]
+    assert dt_util.parse_datetime(attr) == start

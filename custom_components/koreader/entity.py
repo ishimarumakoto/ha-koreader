@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
@@ -58,3 +60,18 @@ class KOReaderEntity(Entity):
         # model / sw_version updates land in the device registry from the webhook
         # handler (_async_update_device); here we only refresh the entity state.
         self.async_write_ha_state()
+
+
+class KOReaderDataEntity(KOReaderEntity):
+    """Fork: an entity whose value comes from a check-in.
+
+    Adds the ``last_check_in`` attribute (Home Assistant clock), so every value
+    shows how old it is, also after a restart restored it from storage.
+    """
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        last = self._entry.runtime_data.last_update
+        if last is None:
+            return None
+        return {"last_check_in": last.isoformat()}

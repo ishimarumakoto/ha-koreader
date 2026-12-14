@@ -10,7 +10,10 @@ Versions are the upstream version plus a `-mu.N` suffix.
   `unavailable`. Restoring fires no events. The file is deleted with the entry.
 - **Reading** turns off when the reader has been offline for the connectivity timeout
   (15 min), so a restored value or a profile switch does not leave it on.
-- Tests for saving, restoring (fresh and old check-ins), bad storage data, and removal.
+- Every sensor and binary sensor carries a `last_check_in` attribute, so each value shows
+  how old it is.
+- Tests for saving, restoring (fresh and old check-ins), bad storage data, removal, and
+  the `last_check_in` attribute.
 
 ## 0.6.0-mu.3
 
