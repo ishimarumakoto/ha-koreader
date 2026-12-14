@@ -3,11 +3,16 @@
 This fork tracks [hudsonbrendon/ha-koreader](https://github.com/hudsonbrendon/ha-koreader).
 Versions are the upstream version plus a `-mu.N` suffix.
 
+## 0.6.0-mu.3
+
+- Device lookups use `async_get_device_by_identifier` (the old call is deprecated and
+  fails in the Home Assistant test harness).
+- Repository set up for HACS validation (topics, issues).
+
 ## 0.6.0-mu.2
 
 - Reconfigure step: shows the reader's webhook URL again; the id and the name stay the same.
 - Translations for the reconfigure step in all languages.
-- Device lookups use `async_get_device_by_identifier` (the old call is deprecated).
 - Tests: several readers with separate devices and entities, an unused reader stays
   unavailable, upstream entries keep `sensor.koreader_*`, name trimming, duplicate
   names, reconfigure.
