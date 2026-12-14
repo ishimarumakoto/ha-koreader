@@ -13,6 +13,16 @@ DEFAULT_NAME = "KOReader"
 # E-ink dorme com a WiFi desligada, então a janela é generosa.
 CONNECTIVITY_TIMEOUT = timedelta(minutes=15)
 
+# Fork: last check-in saved in .storage/koreader.<entry_id> so entities keep their
+# last known values across Home Assistant restarts.
+STORAGE_VERSION = 1
+STORAGE_SAVE_DELAY = 5  # seconds; check-ins are minutes apart
+
+
+def storage_key(entry_id: str) -> str:
+    """Storage key of the saved last check-in of one entry."""
+    return f"koreader.{entry_id}"
+
 
 def signal_update(entry_id: str) -> str:
     """Sinal disparado quando chega telemetria nova para uma entry."""

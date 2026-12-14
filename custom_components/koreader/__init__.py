@@ -24,6 +24,7 @@ from homeassistant.helpers import (
     device_registry as dr,
 )
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from pykoreader import CommandQueue, Snapshot, parse_payload
 from pykoreader import commands as kcmd
@@ -45,7 +46,10 @@ from .const import (
     SERVICE_GO_TO_PAGE,
     SERVICE_GO_TO_PERCENTAGE,
     SERVICE_SHOW_MESSAGE,
+    STORAGE_SAVE_DELAY,
+    STORAGE_VERSION,
     signal_update,
+    storage_key,
 )
 
 PLATFORMS = [
@@ -86,6 +90,10 @@ class KOReaderRuntimeData:
     snapshot: Snapshot | None = None
     queue: CommandQueue = field(default_factory=CommandQueue)
     last_update: datetime | None = None
+    # Fork: the last check-in is kept on disk so entities show the last known
+    # values after a Home Assistant restart instead of "unavailable".
+    store: Store | None = None
+    last_payload: dict | None = None
 
 
 type KOReaderConfigEntry = ConfigEntry[KOReaderRuntimeData]
@@ -113,10 +121,48 @@ async def handle_webhook(
     previous = runtime.snapshot
     runtime.snapshot = snapshot
     runtime.last_update = dt_util.utcnow()
+    runtime.last_payload = payload
+    _async_save_last_checkin(runtime)
     _async_update_device(hass, entry, snapshot)
     _fire_transition_events(hass, entry, previous, snapshot)
     async_dispatcher_send(hass, signal_update(entry.entry_id))
     return web.json_response({"commands": pending})
+
+
+@callback
+def _async_save_last_checkin(runtime: KOReaderRuntimeData) -> None:
+    """Schedule a write of the last check-in (payload + time) to .storage."""
+    if runtime.store is None or runtime.last_update is None:
+        return
+    payload = runtime.last_payload
+    last_update = runtime.last_update.isoformat()
+    runtime.store.async_delay_save(
+        lambda: {"payload": payload, "last_update": last_update},
+        STORAGE_SAVE_DELAY,
+    )
+
+
+async def _async_restore_last_checkin(runtime: KOReaderRuntimeData) -> None:
+    """Load the last check-in saved before a restart, if there is a valid one.
+
+    Restoring fires no events and does not touch the command queue: it only
+    gives the entities their last known values back.
+    """
+    if runtime.store is None:
+        return
+    data = await runtime.store.async_load()
+    if not isinstance(data, dict):
+        return
+    payload = data.get("payload")
+    last_update = dt_util.parse_datetime(data.get("last_update") or "")
+    if not isinstance(payload, dict) or last_update is None:
+        return
+    try:
+        runtime.snapshot = parse_payload(payload)
+    except ValueError:
+        return
+    runtime.last_payload = payload
+    runtime.last_update = last_update
 
 
 @callback
@@ -196,7 +242,10 @@ def _fire_transition_events(
 
 async def async_setup_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> bool:
     """Configura uma entry: webhook + plataformas + serviço."""
-    entry.runtime_data = KOReaderRuntimeData()
+    entry.runtime_data = KOReaderRuntimeData(
+        store=Store(hass, STORAGE_VERSION, storage_key(entry.entry_id))
+    )
+    await _async_restore_last_checkin(entry.runtime_data)
 
     webhook.async_register(
         hass,
@@ -218,8 +267,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) ->
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
-# Limpa o webhook registrado quando a config entry é removida.
-async_remove_entry = config_entry_flow.webhook_async_remove_entry
+async def async_remove_entry(hass: HomeAssistant, entry: KOReaderConfigEntry) -> None:
+    """Clean up when the entry is deleted: cloud webhook and the saved check-in."""
+    await config_entry_flow.webhook_async_remove_entry(hass, entry)
+    await Store(hass, STORAGE_VERSION, storage_key(entry.entry_id)).async_remove()
 
 
 @callback

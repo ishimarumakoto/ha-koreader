@@ -23,6 +23,10 @@ from .entity import KOReaderEntity
 @dataclass(frozen=True, kw_only=True)
 class KOReaderBinarySensorEntityDescription(BinarySensorEntityDescription):
     value_fn: Callable[[Snapshot], bool | None]
+    # Fork: off while the reader is offline (no check-in within CONNECTIVITY_TIMEOUT),
+    # so a value restored after a restart, or a reader that went to sleep or
+    # switched profile mid-session, does not report "reading" forever.
+    requires_online: bool = False
 
 
 BINARY_SENSORS: tuple[KOReaderBinarySensorEntityDescription, ...] = (
@@ -31,6 +35,7 @@ BINARY_SENSORS: tuple[KOReaderBinarySensorEntityDescription, ...] = (
         name="Reading",
         icon="mdi:book-open-variant",
         value_fn=lambda s: s.reading,
+        requires_online=True,
     ),
     KOReaderBinarySensorEntityDescription(
         key="charging",
@@ -64,7 +69,28 @@ class KOReaderBinarySensor(KOReaderEntity, BinarySensorEntity):
         snapshot = self._snapshot
         if snapshot is None:
             return None
+        if self.entity_description.requires_online and not _is_online(self._entry):
+            return False
         return self.entity_description.value_fn(snapshot)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if not self.entity_description.requires_online:
+            return
+
+        @callback
+        def _recheck(_now) -> None:
+            self.async_write_ha_state()
+
+        self.async_on_remove(
+            async_track_time_interval(self.hass, _recheck, CONNECTIVITY_TIMEOUT)
+        )
+
+
+def _is_online(entry) -> bool:
+    """True while the last check-in is within CONNECTIVITY_TIMEOUT."""
+    last = entry.runtime_data.last_update
+    return last is not None and dt_util.utcnow() - last <= CONNECTIVITY_TIMEOUT
 
 
 class KOReaderConnectivity(KOReaderEntity, BinarySensorEntity):
@@ -88,10 +114,7 @@ class KOReaderConnectivity(KOReaderEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        last = self._entry.runtime_data.last_update
-        if last is None:
-            return False
-        return dt_util.utcnow() - last <= CONNECTIVITY_TIMEOUT
+        return _is_online(self._entry)
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

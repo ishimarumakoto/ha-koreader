@@ -3,6 +3,15 @@
 This fork tracks [hudsonbrendon/ha-koreader](https://github.com/hudsonbrendon/ha-koreader).
 Versions are the upstream version plus a `-mu.N` suffix.
 
+## 0.6.0-mu.4
+
+- Last check-in is saved to `.storage/koreader.<entry_id>` and restored at startup:
+  sensors show the last known values after a Home Assistant restart instead of
+  `unavailable`. Restoring fires no events. The file is deleted with the entry.
+- **Reading** turns off when the reader has been offline for the connectivity timeout
+  (15 min), so a restored value or a profile switch does not leave it on.
+- Tests for saving, restoring (fresh and old check-ins), bad storage data, and removal.
+
 ## 0.6.0-mu.3
 
 - Device lookups use `async_get_device_by_identifier` (the old call is deprecated and

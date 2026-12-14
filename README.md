@@ -127,7 +127,7 @@ Notes:
 
 - Switching profile restarts KOReader, so the new profile's webhook is used straight away.
 - The previous profile does not send a final "stopped reading" on a switch; its device
-  goes offline after the connectivity timeout (15 minutes).
+  goes offline, and its **Reading** turns off, after the connectivity timeout (15 minutes).
 - Device-wide values (battery, charging, wifi) are reported by whichever profile is active.
 - **Test connection** only checks the legacy token mode. In webhook mode it reports
   "token is not set" even when everything works; open a book and check the device instead.
@@ -168,11 +168,16 @@ Entries created with the upstream integration keep working: their device stays n
 | `sensor.koreader_last_check_in` | Timestamp of the last telemetry check-in (HA clock) |
 | `sensor.koreader_estimated_finish_date` | Projected finish date/time at the current pace |
 
+Sensors keep the last reported values while the reader sleeps and across Home Assistant
+restarts: the last check-in is saved in `.storage/koreader.<entry_id>` and loaded at
+startup. A reader that has never checked in shows `unavailable`. Deleting the
+integration entry deletes the saved check-in.
+
 ## Binary sensors
 
 | Entity | Description |
 |---|---|
-| `binary_sensor.koreader_reading` | Reading / book open |
+| `binary_sensor.koreader_reading` | Reading / book open; `off` once the reader has been offline for 15 min |
 | `binary_sensor.koreader_charging` | Device charging |
 | `binary_sensor.koreader_status` | Connectivity — `on` while a check-in arrived within the last 15 min |
 
