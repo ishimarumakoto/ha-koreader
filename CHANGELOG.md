@@ -3,6 +3,15 @@
 This fork tracks [hudsonbrendon/ha-koreader](https://github.com/hudsonbrendon/ha-koreader).
 Versions are the upstream version plus a `-mu.N` suffix.
 
+## 0.6.0-mu.5
+
+- The last book stays after the book is closed: title, author, page, progress, chapter,
+  time left and counts keep their values until another book is opened (KOReader sends
+  no book data from the file browser or on sleep). **Reading** still shows whether a
+  book is open. This also stops a false `highlight_added` event when the same book is
+  opened again.
+- Tests for close, new book, reopen events, and restart after close.
+
 ## 0.6.0-mu.4
 
 - Last check-in is saved to `.storage/koreader.<entry_id>` and restored at startup:

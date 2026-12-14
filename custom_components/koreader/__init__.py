@@ -52,6 +52,28 @@ from .const import (
     storage_key,
 )
 
+# Fork: book values kept from the last check-in while no book is open.
+BOOK_KEYS = (
+    "book_title",
+    "book_author",
+    "book_series",
+    "book_format",
+    "book_language",
+    "chapter",
+    "progress_percent",
+    "current_page",
+    "total_pages",
+    "pages_left",
+    "pages_left_chapter",
+    "time_to_finish_book_min",
+    "time_to_finish_chapter_min",
+    "reading_speed_pph",
+    "total_time_min",
+    "annotations_count",
+    "highlights_count",
+    "notes_count",
+)
+
 PLATFORMS = [
     Platform.SENSOR,
     Platform.BINARY_SENSOR,
@@ -111,12 +133,15 @@ async def handle_webhook(
     except ValueError:
         return web.Response(status=HTTPStatus.BAD_REQUEST)
 
+    runtime = entry.runtime_data
+    if isinstance(payload, dict):
+        payload = _keep_last_book(payload, runtime.last_payload)
+
     try:
         snapshot = parse_payload(payload)
     except ValueError:
         return web.Response(status=HTTPStatus.UNPROCESSABLE_ENTITY)
 
-    runtime = entry.runtime_data
     pending = runtime.queue.drain()
     previous = runtime.snapshot
     runtime.snapshot = snapshot
@@ -127,6 +152,23 @@ async def handle_webhook(
     _fire_transition_events(hass, entry, previous, snapshot)
     async_dispatcher_send(hass, signal_update(entry.entry_id))
     return web.json_response({"commands": pending})
+
+
+def _keep_last_book(payload: dict, last_payload: dict | None) -> dict:
+    """Fork: keep the last book's values when a check-in carries no book.
+
+    KOReader sends no book fields once the book is closed (file browser, sleep).
+    Without this the book sensors turn "unknown" on every close. The last book,
+    its position and its counts stay until another book is opened; "Reading"
+    still tells whether a book is open.
+    """
+    if payload.get("book_title") or not last_payload or not last_payload.get("book_title"):
+        return payload
+    merged = dict(payload)
+    for key in BOOK_KEYS:
+        if merged.get(key) is None and last_payload.get(key) is not None:
+            merged[key] = last_payload[key]
+    return merged
 
 
 @callback

@@ -173,6 +173,10 @@ restarts: the last check-in is saved in `.storage/koreader.<entry_id>` and loade
 startup. A reader that has never checked in shows `unavailable`. Deleting the
 integration entry deletes the saved check-in.
 
+After a book is closed, the book sensors keep the last book (title, page, progress,
+counts) until another book is opened; `binary_sensor.koreader_reading` tells whether a
+book is open right now.
+
 To see how old the data is, use `sensor.koreader_last_check_in`, or the
 `last_check_in` attribute that every sensor and binary sensor carries (both use the
 Home Assistant clock).
